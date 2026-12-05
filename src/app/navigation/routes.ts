@@ -48,6 +48,7 @@ type RootStackParamList = {
     ThemeEditor: ThemeEditorParams;
     Settings: SettingsParams | undefined;
     About: undefined;
+    Premium: undefined;
     ErrorLog: undefined;
 };
 

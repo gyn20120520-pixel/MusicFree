@@ -13,6 +13,7 @@ import { PermissionSection } from '../components/PermissionSection';
 import { PlaybackSection } from '../components/PlaybackSection';
 import { PlaylistHistorySection } from '../components/PlaylistHistorySection';
 import { PluginSection } from '../components/PluginSection';
+import { SpotifySection } from '../components/SpotifySection';
 
 import type { IconName } from '@/components/ui/icons.generated';
 import type { PlainKey } from '@/i18n';
@@ -28,7 +29,8 @@ export type SettingsSectionKey =
     | 'appWidget'
     | 'plugin'
     | 'cache'
-    | 'permission';
+    | 'permission'
+    | 'spotify';
 
 export interface SettingsSection {
     key: SettingsSectionKey;
@@ -125,6 +127,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
         Component: PermissionSection,
         // PermissionSection：全是 Android 概念，iOS 整块不渲染
         visible: Platform.OS === 'android',
+    },
+    {
+        key: 'spotify',
+        titleKey: 'settings.spotify.section',
+        icon: 'id-card',
+        Component: SpotifySection,
+        visible: true,
     },
 ];
 

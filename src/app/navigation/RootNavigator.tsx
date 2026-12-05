@@ -32,6 +32,7 @@ import PluginAlbumDetailScreen from '@/pages/pluginAlbumDetail';
 import PluginManagerScreen from '@/pages/pluginManager';
 import PluginPlaylistDetailScreen from '@/pages/pluginPlaylistDetail';
 import PluginSubscriptionsScreen from '@/pages/pluginSubscriptions';
+import PremiumScreen from '@/pages/premium';
 import RecommendPlaylistsScreen from '@/pages/recommendPlaylists';
 import RestoreResultScreen from '@/pages/restoreResult';
 import ScanSettingsScreen from '@/pages/scanSettings';
@@ -147,6 +148,7 @@ export function RootNavigator() {
             <Stack.Screen name="ThemeEditor" component={ThemeEditorScreen} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
             <Stack.Screen name="About" component={AboutScreen} />
+            <Stack.Screen name="Premium" component={PremiumScreen} />
             <Stack.Screen name="ErrorLog" component={ErrorLogScreen} />
             {__DEV__ && (
                 <Stack.Screen

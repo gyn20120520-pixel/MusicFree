@@ -9,7 +9,7 @@
  * 数据全部来自 `core/listeningStats`（MMKV），组件只负责展示与编辑。
  */
 import { useAtomValue } from 'jotai';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Modal,
     Pressable,
@@ -100,27 +100,9 @@ export function ListeningCapsule() {
     const stats = useAtomValue(listeningStatsAtom);
     const [timeSheet, setTimeSheet] = useState(false);
     const [countSheet, setCountSheet] = useState<TrackStat | null>(null);
-    const [hoursInput, setHoursInput] = useState('0');
-    const [minutesInput, setMinutesInput] = useState('0');
     const [countInput, setCountInput] = useState('0');
 
     const { hours, minutes } = splitDuration(stats.displaySeconds);
-
-    const openTimeSheet = () => {
-        setHoursInput(String(hours));
-        setMinutesInput(String(minutes));
-        setTimeSheet(true);
-    };
-
-    const applyTime = () => {
-        const h = Number.parseInt(hoursInput, 10);
-        const m = Number.parseInt(minutesInput, 10);
-        listeningStats.setDisplayed(
-            Number.isFinite(h) ? h : 0,
-            Number.isFinite(m) ? m : 0,
-        );
-        setTimeSheet(false);
-    };
 
     const openCountSheet = (track: TrackStat) => {
         setCountInput(String(track.count));
@@ -149,7 +131,7 @@ export function ListeningCapsule() {
                 </View>
 
                 <Pressable
-                    onLongPress={openTimeSheet}
+                    onLongPress={() => setTimeSheet(true)}
                     delayLongPress={350}
                     accessibilityRole="button"
                     accessibilityLabel={`累计听歌 ${hours} 小时 ${minutes} 分，长按调整`}
@@ -218,66 +200,10 @@ export function ListeningCapsule() {
                 )}
             </LiquidGlass>
 
-            <GlassSheet visible={timeSheet} onClose={() => setTimeSheet(false)}>
-                <Text style={styles.sheetTitle}>调整显示时长</Text>
-                <Text style={styles.sheetDesc}>
-                    只覆盖展示，不改真实统计。随时可以重置回来。
-                </Text>
-                <View style={styles.inputRow}>
-                    <View style={styles.inputBox}>
-                        <TextInput
-                            value={hoursInput}
-                            onChangeText={setHoursInput}
-                            keyboardType="number-pad"
-                            maxLength={4}
-                            selectTextOnFocus
-                            style={styles.input}
-                            placeholderTextColor={sp.textTertiary}
-                            accessibilityLabel="小时"
-                        />
-                        <Text style={styles.inputUnit}>小时</Text>
-                    </View>
-                    <View style={styles.inputBox}>
-                        <TextInput
-                            value={minutesInput}
-                            onChangeText={setMinutesInput}
-                            keyboardType="number-pad"
-                            maxLength={2}
-                            selectTextOnFocus
-                            style={styles.input}
-                            placeholderTextColor={sp.textTertiary}
-                            accessibilityLabel="分钟"
-                        />
-                        <Text style={styles.inputUnit}>分钟</Text>
-                    </View>
-                </View>
-                <View style={styles.quickRow}>
-                    <StatButton
-                        label="+10 小时"
-                        onPress={() => listeningStats.addHours(10)}
-                    />
-                    <StatButton
-                        label="+100 小时"
-                        onPress={() => listeningStats.addHours(100)}
-                    />
-                </View>
-                <View style={styles.quickRow}>
-                    <StatButton
-                        label="重置真实时长"
-                        onPress={() => {
-                            listeningStats.resetOffset();
-                            setTimeSheet(false);
-                        }}
-                    />
-                </View>
-                <View style={styles.actions}>
-                    <StatButton
-                        label="取消"
-                        onPress={() => setTimeSheet(false)}
-                    />
-                    <StatButton label="应用" onPress={applyTime} primary />
-                </View>
-            </GlassSheet>
+            <ListeningTimeSheet
+                visible={timeSheet}
+                onClose={() => setTimeSheet(false)}
+            />
 
             <GlassSheet
                 visible={countSheet !== null}
@@ -310,6 +236,104 @@ export function ListeningCapsule() {
                 </View>
             </GlassSheet>
         </View>
+    );
+}
+
+/**
+ * 听歌时长编辑面板：首页胶囊卡长按、以及「设置 → Spotify → 听歌时长」共用同一个弹窗。
+ * 输入只写"展示覆盖"，真实累计秒数不动，随时能一键还原。
+ */
+export function ListeningTimeSheet({
+    visible,
+    onClose,
+}: {
+    visible: boolean;
+    onClose: () => void;
+}) {
+    const stats = useAtomValue(listeningStatsAtom);
+    const { hours, minutes } = splitDuration(stats.displaySeconds);
+    const [hoursInput, setHoursInput] = useState(String(hours));
+    const [minutesInput, setMinutesInput] = useState(String(minutes));
+
+    // 打开时把当前展示值灌进输入框；输入过程中不被外部统计刷新打断
+    useEffect(() => {
+        if (!visible) {
+            return;
+        }
+        setHoursInput(String(hours));
+        setMinutesInput(String(minutes));
+        // 只响应"打开"这一拍
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [visible]);
+
+    const apply = () => {
+        const h = Number.parseInt(hoursInput, 10);
+        const m = Number.parseInt(minutesInput, 10);
+        listeningStats.setDisplayed(
+            Number.isFinite(h) ? h : 0,
+            Number.isFinite(m) ? m : 0,
+        );
+        onClose();
+    };
+
+    return (
+        <GlassSheet visible={visible} onClose={onClose}>
+            <Text style={styles.sheetTitle}>调整显示时长</Text>
+            <Text style={styles.sheetDesc}>
+                只覆盖展示，不改真实统计。随时可以重置回来。
+            </Text>
+            <View style={styles.inputRow}>
+                <View style={styles.inputBox}>
+                    <TextInput
+                        value={hoursInput}
+                        onChangeText={setHoursInput}
+                        keyboardType="number-pad"
+                        maxLength={4}
+                        selectTextOnFocus
+                        style={styles.input}
+                        placeholderTextColor={sp.textTertiary}
+                        accessibilityLabel="小时"
+                    />
+                    <Text style={styles.inputUnit}>小时</Text>
+                </View>
+                <View style={styles.inputBox}>
+                    <TextInput
+                        value={minutesInput}
+                        onChangeText={setMinutesInput}
+                        keyboardType="number-pad"
+                        maxLength={2}
+                        selectTextOnFocus
+                        style={styles.input}
+                        placeholderTextColor={sp.textTertiary}
+                        accessibilityLabel="分钟"
+                    />
+                    <Text style={styles.inputUnit}>分钟</Text>
+                </View>
+            </View>
+            <View style={styles.quickRow}>
+                <StatButton
+                    label="+10 小时"
+                    onPress={() => listeningStats.addHours(10)}
+                />
+                <StatButton
+                    label="+100 小时"
+                    onPress={() => listeningStats.addHours(100)}
+                />
+            </View>
+            <View style={styles.quickRow}>
+                <StatButton
+                    label="重置真实时长"
+                    onPress={() => {
+                        listeningStats.resetOffset();
+                        onClose();
+                    }}
+                />
+            </View>
+            <View style={styles.actions}>
+                <StatButton label="取消" onPress={onClose} />
+                <StatButton label="应用" onPress={apply} primary />
+            </View>
+        </GlassSheet>
     );
 }
 
