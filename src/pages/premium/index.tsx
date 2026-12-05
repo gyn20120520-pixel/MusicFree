@@ -1,12 +1,14 @@
 /**
- * Premium 介绍页（仿 Spotify 的升级页）
+ * Premium 页（按 Spotify 真机截图复刻）
  *
- * 全部是本地展示：点"开始试用"只往 MMKV 写一个档位和到期日，不发起任何支付。
- * 真正的到期日可以在「设置 → Spotify → 会员状态」里直接改。
+ * 结构自上而下：铺底拼贴图 → Spotify 圆标 + "Premium" → 超大粗标题 →
+ * 纯白胶囊按钮 → 灰色条款 → 深灰权益卡 → 右下角白色圆形关闭键。
+ *
+ * 所有"订阅"动作都只写本地标记，不联网、不扣费。
  */
+import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAtomValue } from 'jotai';
-import { useState } from 'react';
 import {
     Pressable,
     ScrollView,
@@ -17,322 +19,314 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppBar } from '@/components/layout/AppBar';
 import { Screen } from '@/components/layout/Screen';
 import { showToast } from '@/components/overlay';
-import { LiquidGlass } from '@/components/spotify/LiquidGlass';
-import { sp, spLayout, spType } from '@/components/spotify/tokens';
-import { SpotifyIcon } from '@/components/spotifyIcons';
+import { sp, spType } from '@/components/spotify/tokens';
+import { SpotifyIcon, type SpotifyIconName } from '@/components/spotifyIcons';
 import {
     formatExpiry,
+    isPremiumActive,
     membership,
     membershipAtom,
     PLAN_LABELS,
-    isPremiumActive,
-    type PlanId,
 } from '@/core/membership';
-import { useBackAction } from '@/hooks/useBackAction';
 
-interface PlanOption {
-    id: PlanId;
-    monthly: string;
-    name: string;
-    note: string;
-}
-
-const PLANS: PlanOption[] = [
-    { id: 'premium', monthly: '¥15', name: 'Premium', note: '1 个账号' },
-    { id: 'duo', monthly: '¥20', name: 'Duo', note: '2 个账号' },
-    { id: 'family', monthly: '¥25', name: 'Family', note: '最多 6 个账号' },
-];
-
-const PERKS = [
-    '没有广告打断',
-    '离线下载到本地',
-    '极高音质 320kbps',
-    '任意跳播、不限制次数',
+const PERKS: { icon: SpotifyIconName; title: string; desc: string }[] = [
+    { icon: 'list', title: '无广告畅听音乐', desc: '歌曲之间不再插入广告' },
+    {
+        icon: 'device',
+        title: '下载以离线收听',
+        desc: '没有网络也能播放已缓存的歌',
+    },
+    { icon: 'queue', title: '任意跳播', desc: '想听哪首就点哪首，不限次数' },
+    { icon: 'mic', title: '极高音质', desc: '最高 320kbps 的流媒体音质' },
 ];
 
 export default function PremiumScreen() {
-    const back = useBackAction();
+    const navigation = useNavigation();
     const insets = useSafeAreaInsets();
     const state = useAtomValue(membershipAtom);
     const active = isPremiumActive(state);
-    const [selected, setSelected] = useState<PlanId>(
-        state.plan === 'free' ? 'premium' : state.plan,
-    );
 
-    const startTrial = () => {
-        membership.activate(selected, 1);
+    const onSubscribe = () => {
+        if (active) {
+            navigation.goBack();
+            return;
+        }
+        membership.activate('premium', 1);
         showToast('已开通 1 个月试用（本地演示，不扣费）');
     };
 
     return (
-        <Screen edges={['bottom']}>
+        <Screen edges={[]}>
             <StatusBar barStyle="light-content" />
-            <AppBar title="Premium" leading={back} />
-
             <ScrollView
-                contentContainerStyle={[
-                    styles.content,
-                    { paddingBottom: insets.bottom + 32 },
-                ]}
+                style={styles.root}
+                contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
             >
-                <LinearGradient
-                    colors={['#1ED760', '#0F4B2C', sp.background]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0.9, y: 1 }}
-                    style={styles.hero}
-                >
-                    <Text style={styles.heroKicker}>SPOTIFY PREMIUM</Text>
-                    <Text style={styles.heroTitle}>
-                        听你想听的{'\n'}不被广告打断
-                    </Text>
-                    <Text style={styles.heroSub}>
-                        随时跳播、离线下载、极高音质。
-                    </Text>
-                </LinearGradient>
-
-                {active ? (
-                    <LiquidGlass radius={16} style={styles.statusCard}>
-                        <View style={styles.statusRow}>
-                            <View style={styles.badge}>
-                                <SpotifyIcon
-                                    name="check"
-                                    size={14}
-                                    color={sp.onGreen}
-                                />
-                            </View>
-                            <View style={styles.statusText}>
-                                <Text style={styles.statusTitle}>
-                                    你正在使用 {PLAN_LABELS[state.plan]}
-                                </Text>
-                                <Text style={styles.statusSub}>
-                                    {state.expiresAt === null
-                                        ? '无到期日'
-                                        : `有效期至 ${formatExpiry(
-                                              state.expiresAt,
-                                          )}`}
-                                    {state.autoRenew ? ' · 到期自动续订' : ''}
-                                </Text>
-                            </View>
-                        </View>
-                    </LiquidGlass>
-                ) : null}
-
-                <Text style={styles.sectionTitle}>Premium 包含</Text>
-                <View style={styles.perks}>
-                    {PERKS.map(perk => (
-                        <View key={perk} style={styles.perkRow}>
-                            <View style={styles.perkDot} />
-                            <Text style={styles.perkText}>{perk}</Text>
-                        </View>
-                    ))}
+                {/* 铺底拼贴：用几块旋转的唱片色块模拟正版那张礼盒拼图 */}
+                <View style={styles.hero}>
+                    <LinearGradient
+                        colors={['#3B1F4D', '#1B1024', sp.background]}
+                        start={{ x: 0.1, y: 0 }}
+                        end={{ x: 0.8, y: 1 }}
+                        style={styles.heroFill}
+                    />
+                    <View style={[styles.plate, styles.plateA]} />
+                    <View style={[styles.plate, styles.plateB]} />
+                    <View style={[styles.plate, styles.plateC]} />
+                    <View style={styles.brandRow}>
+                        <SpotifyIcon name="spotify" size={22} color="#FFFFFF" />
+                        <Text style={styles.brand}>Premium</Text>
+                    </View>
                 </View>
 
-                <Text style={styles.sectionTitle}>选择方案</Text>
-                <View style={styles.plans}>
-                    {PLANS.map(plan => {
-                        const on = selected === plan.id;
-                        return (
-                            <Pressable
-                                key={plan.id}
-                                onPress={() => setSelected(plan.id)}
-                                style={[styles.plan, on && styles.planOn]}
-                                accessibilityRole="radio"
-                                accessibilityState={{ selected: on }}
-                            >
-                                <View style={styles.planHead}>
-                                    <Text style={styles.planName}>
-                                        {plan.name}
-                                    </Text>
-                                    {on ? (
+                <View style={styles.body}>
+                    <Text style={styles.title}>
+                        {active
+                            ? `你正在使用 ${PLAN_LABELS[state.plan]}。`
+                            : '无限畅听。通过 Spotify 订阅，¥0 体验 Premium Individual 3 月。'}
+                    </Text>
+
+                    {active ? (
+                        <Text style={styles.activeLine}>
+                            {state.expiresAt === null
+                                ? '无到期日'
+                                : `有效期至 ${formatExpiry(state.expiresAt)}`}
+                            {state.autoRenew ? ' · 到期自动续订' : ''}
+                        </Text>
+                    ) : null}
+
+                    <Pressable
+                        onPress={onSubscribe}
+                        style={({ pressed }) => [
+                            styles.cta,
+                            pressed && styles.ctaPressed,
+                        ]}
+                        accessibilityRole="button"
+                    >
+                        <Text style={styles.ctaText}>
+                            {active
+                                ? '会员状态已生效'
+                                : '只需 ¥0 即可试用 3 个月'}
+                        </Text>
+                    </Pressable>
+
+                    <Text style={styles.terms}>
+                        {active
+                            ? '这是本地演示开关，不会产生任何真实扣费。到期日可在「设置 → Spotify → 会员状态」里直接修改。'
+                            : '仅需 ¥0 即可体验 3 个月，之后每月 ¥12.99。优惠只适用于之前尚未试用过 Premium 的用户。本地演示不会发起任何支付。'}
+                    </Text>
+
+                    <View style={styles.card}>
+                        <Text style={styles.cardTitle}>
+                            为什么要订阅 Premium？
+                        </Text>
+                        <View style={styles.divider} />
+                        {PERKS.map((perk, index) => (
+                            <View key={perk.title}>
+                                <View style={styles.perkRow}>
+                                    <View style={styles.perkIcon}>
                                         <SpotifyIcon
-                                            name="check"
-                                            size={16}
-                                            color={sp.green}
+                                            name={perk.icon}
+                                            size={18}
+                                            color="#FFFFFF"
                                         />
-                                    ) : null}
+                                    </View>
+                                    <View style={styles.perkText}>
+                                        <Text style={styles.perkTitle}>
+                                            {perk.title}
+                                        </Text>
+                                        <Text style={styles.perkDesc}>
+                                            {perk.desc}
+                                        </Text>
+                                    </View>
                                 </View>
-                                <Text style={styles.planPrice}>
-                                    {plan.monthly}
-                                </Text>
-                                <Text style={styles.planNote}>
-                                    每月 · {plan.note}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
+                                {index < PERKS.length - 1 ? (
+                                    <View style={styles.perkDivider} />
+                                ) : null}
+                            </View>
+                        ))}
+                    </View>
                 </View>
-
-                <Pressable
-                    onPress={startTrial}
-                    style={({ pressed }) => [
-                        styles.cta,
-                        pressed && { backgroundColor: sp.greenPressed },
-                    ]}
-                    accessibilityRole="button"
-                >
-                    <Text style={styles.ctaText}>
-                        {active ? '切换到此方案' : '免费试用 1 个月'}
-                    </Text>
-                </Pressable>
-                <Text style={styles.finePrint}>
-                    本地演示开关，不会产生任何真实扣费。到期日可在设置里直接改。
-                </Text>
             </ScrollView>
+
+            {/* 正版用右下角白色圆形 X 关闭，没有顶部返回箭头 */}
+            <Pressable
+                onPress={() => navigation.goBack()}
+                style={[styles.close, { bottom: insets.bottom + 20 }]}
+                accessibilityRole="button"
+                accessibilityLabel="关闭"
+            >
+                <SpotifyIcon name="close" size={22} color="#000000" />
+            </Pressable>
         </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    content: {
-        paddingBottom: 32,
-        gap: 18,
+    root: {
+        flex: 1,
+        backgroundColor: sp.background,
+    },
+    scrollContent: {
+        paddingBottom: 96,
     },
     hero: {
-        marginHorizontal: spLayout.gutter,
-        borderRadius: 16,
-        padding: 20,
+        height: 232,
+        overflow: 'hidden',
+    },
+    heroFill: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+    },
+    plate: {
+        position: 'absolute',
+        borderRadius: 6,
+        opacity: 0.55,
+    },
+    plateA: {
+        width: 150,
+        height: 150,
+        backgroundColor: '#6E3A86',
+        right: -18,
+        top: 18,
+        transform: [{ rotate: '14deg' }],
+    },
+    plateB: {
+        width: 128,
+        height: 128,
+        backgroundColor: '#2F7A4A',
+        right: 96,
+        top: 74,
+        transform: [{ rotate: '-11deg' }],
+    },
+    plateC: {
+        width: 104,
+        height: 104,
+        backgroundColor: '#9C7F22',
+        right: 24,
+        top: 132,
+        transform: [{ rotate: '8deg' }],
+    },
+    brandRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
         gap: 8,
-        minHeight: 168,
-        justifyContent: 'flex-end',
+        paddingHorizontal: 24,
+        paddingTop: 54,
     },
-    heroKicker: {
-        color: 'rgba(0,0,0,0.62)',
-        fontSize: spType.micro,
-        fontWeight: '700',
-        letterSpacing: 1.4,
-    },
-    heroTitle: {
-        color: '#000000',
-        fontSize: 27,
+    brand: {
+        color: '#FFFFFF',
+        fontSize: 20,
         fontWeight: '800',
-        lineHeight: 34,
-        letterSpacing: -0.6,
+        letterSpacing: -0.3,
     },
-    heroSub: {
-        color: 'rgba(0,0,0,0.62)',
+    body: {
+        paddingHorizontal: 24,
+        paddingTop: 14,
+    },
+    title: {
+        color: '#FFFFFF',
+        fontSize: 27,
+        lineHeight: 33,
+        fontWeight: '800',
+        letterSpacing: -0.7,
+    },
+    activeLine: {
+        marginTop: 10,
+        color: sp.green,
         fontSize: spType.body,
         fontWeight: '600',
     },
-    statusCard: {
-        marginHorizontal: spLayout.gutter,
-        padding: 14,
-    },
-    statusRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-    },
-    badge: {
-        width: 28,
-        height: 28,
-        borderRadius: 14,
-        backgroundColor: sp.green,
+    cta: {
+        marginTop: 22,
+        height: 48,
+        borderRadius: 24,
+        backgroundColor: '#FFFFFF',
         alignItems: 'center',
         justifyContent: 'center',
     },
-    statusText: {
-        flex: 1,
-        gap: 2,
+    ctaPressed: {
+        backgroundColor: '#E6E6E6',
     },
-    statusTitle: {
-        color: sp.text,
-        fontSize: spType.cardTitle,
+    ctaText: {
+        color: '#000000',
+        fontSize: 16,
         fontWeight: '700',
     },
-    statusSub: {
-        color: sp.textSecondary,
-        fontSize: spType.caption,
+    terms: {
+        marginTop: 14,
+        color: '#A7A7A7',
+        fontSize: 12,
+        lineHeight: 18,
     },
-    sectionTitle: {
-        marginTop: 6,
-        marginHorizontal: spLayout.gutter,
-        color: sp.text,
-        fontSize: 18,
+    card: {
+        marginTop: 22,
+        marginBottom: 8,
+        borderRadius: 12,
+        backgroundColor: '#1F1F1F',
+        paddingHorizontal: 16,
+        paddingVertical: 18,
+    },
+    cardTitle: {
+        color: '#FFFFFF',
+        fontSize: 19,
         fontWeight: '700',
         letterSpacing: -0.3,
+        paddingBottom: 14,
     },
-    perks: {
-        marginHorizontal: spLayout.gutter,
-        gap: 12,
+    divider: {
+        height: StyleSheet.hairlineWidth,
+        backgroundColor: 'rgba(255,255,255,0.12)',
+        marginBottom: 6,
     },
     perkRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
+        gap: 14,
+        paddingVertical: 12,
     },
-    perkDot: {
-        width: 6,
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: sp.green,
-    },
-    perkText: {
-        color: sp.textSecondary,
-        fontSize: spType.body,
-    },
-    plans: {
-        marginHorizontal: spLayout.gutter,
-        flexDirection: 'row',
-        gap: 10,
-    },
-    plan: {
-        flex: 1,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: sp.border,
-        backgroundColor: sp.surface,
-        paddingVertical: 14,
-        paddingHorizontal: 12,
-        gap: 4,
-    },
-    planOn: {
-        borderColor: sp.green,
-        backgroundColor: 'rgba(30,215,96,0.10)',
-    },
-    planHead: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-    },
-    planName: {
-        color: sp.text,
-        fontSize: spType.body,
-        fontWeight: '700',
-    },
-    planPrice: {
-        color: sp.text,
-        fontSize: 22,
-        fontWeight: '800',
-        letterSpacing: -0.5,
-    },
-    planNote: {
-        color: sp.textTertiary,
-        fontSize: spType.micro,
-    },
-    cta: {
-        marginHorizontal: spLayout.gutter,
-        marginTop: 8,
-        height: 50,
-        borderRadius: 25,
-        backgroundColor: sp.green,
+    perkIcon: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: '#2E2E2E',
         alignItems: 'center',
         justifyContent: 'center',
     },
-    ctaText: {
-        color: sp.onGreen,
-        fontSize: 16,
-        fontWeight: '800',
-        letterSpacing: 0.2,
+    perkText: {
+        flex: 1,
+        gap: 3,
     },
-    finePrint: {
-        marginHorizontal: spLayout.gutter + 8,
-        color: sp.textTertiary,
-        fontSize: spType.micro,
-        lineHeight: 16,
-        textAlign: 'center',
+    perkTitle: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '700',
+        letterSpacing: -0.2,
+    },
+    perkDesc: {
+        color: '#B3B3B3',
+        fontSize: 13,
+        lineHeight: 18,
+    },
+    perkDivider: {
+        height: StyleSheet.hairlineWidth,
+        backgroundColor: 'rgba(255,255,255,0.07)',
+        marginLeft: 54,
+    },
+    close: {
+        position: 'absolute',
+        right: 22,
+        width: 52,
+        height: 52,
+        borderRadius: 26,
+        backgroundColor: '#FFFFFF',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
 });

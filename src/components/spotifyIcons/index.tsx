@@ -43,7 +43,9 @@ export type SpotifyIconName =
     | 'clock'
     | 'close'
     | 'list'
-    | 'mic';
+    | 'mic'
+    | 'camera'
+    | 'spotify';
 
 interface SpotifyIconProps {
     name: SpotifyIconName;
@@ -280,6 +282,30 @@ function renderIcon(name: SpotifyIconName, color: string, s: CommonPathProps) {
                 <G {...s}>
                     <Rect x="9" y="3.2" width="6" height="11" rx="3" />
                     <Path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0M12 17.8V20.8" />
+                </G>
+            );
+        case 'camera':
+            return (
+                <G {...s}>
+                    <Path d="M3.4 8.7a1.9 1.9 0 0 1 1.9-1.9h2l1.2-1.7h6.9l1.2 1.7h2a1.9 1.9 0 0 1 1.9 1.9v8.2a1.9 1.9 0 0 1-1.9 1.9H5.3a1.9 1.9 0 0 1-1.9-1.9Z" />
+                    <Circle cx="12" cy="12.7" r="3.4" />
+                </G>
+            );
+        case 'spotify':
+            // Spotify 圆形标：实心圆 + 三条黑色弧（弧色固定为底色黑，换色只换圆）
+            return (
+                <G>
+                    <Circle cx="12" cy="12" r="9.4" fill={color} />
+                    <G
+                        stroke="#121212"
+                        strokeWidth={1.55}
+                        strokeLinecap="round"
+                        fill="none"
+                    >
+                        <Path d="M7.0 9.0c3.2-0.75 6.8-0.45 9.9 1.15" />
+                        <Path d="M7.7 12.1c2.7-0.6 5.7-0.35 8.4 1.0" />
+                        <Path d="M8.35 15.0c2.1-0.45 4.5-0.25 6.6 0.85" />
+                    </G>
                 </G>
             );
     }

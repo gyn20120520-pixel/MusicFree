@@ -132,7 +132,7 @@ export default function HomeScreen() {
                     ]}
                     showsVerticalScrollIndicator={false}
                 >
-                    {/* 顶部：头像 + 问候 + 历史 / 抽屉 */}
+                    {/* 顶部：头像 + 横向筛选胶囊（同一行，和正版一致） */}
                     <View style={styles.topRow}>
                         <Pressable
                             onPress={() =>
@@ -144,54 +144,40 @@ export default function HomeScreen() {
                         >
                             <Text style={styles.avatarText}>M</Text>
                         </Pressable>
-                        <Text style={styles.greeting}>晚上好</Text>
-                        <View style={styles.topActions}>
-                            <Pressable
-                                onPress={() => navigation.navigate('History')}
-                                hitSlop={10}
-                                accessibilityRole="button"
-                                accessibilityLabel="播放历史"
-                            >
-                                <SpotifyIcon
-                                    name="clock"
-                                    size={22}
-                                    color={sp.text}
-                                />
-                            </Pressable>
-                        </View>
-                    </View>
-
-                    {/* 横向筛选胶囊 */}
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={styles.chips}
-                    >
-                        {FILTERS.map(item => {
-                            const active = item.key === filter;
-                            return (
-                                <Pressable
-                                    key={item.key}
-                                    onPress={() => setFilter(item.key)}
-                                    style={[
-                                        styles.chip,
-                                        active && styles.chipActive,
-                                    ]}
-                                    accessibilityRole="button"
-                                    accessibilityState={{ selected: active }}
-                                >
-                                    <Text
+                        <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerStyle={styles.chips}
+                            style={styles.chipsScroll}
+                        >
+                            {FILTERS.map(item => {
+                                const active = item.key === filter;
+                                return (
+                                    <Pressable
+                                        key={item.key}
+                                        onPress={() => setFilter(item.key)}
                                         style={[
-                                            styles.chipText,
-                                            active && styles.chipTextActive,
+                                            styles.chip,
+                                            active && styles.chipActive,
                                         ]}
+                                        accessibilityRole="button"
+                                        accessibilityState={{
+                                            selected: active,
+                                        }}
                                     >
-                                        {item.label}
-                                    </Text>
-                                </Pressable>
-                            );
-                        })}
-                    </ScrollView>
+                                        <Text
+                                            style={[
+                                                styles.chipText,
+                                                active && styles.chipTextActive,
+                                            ]}
+                                        >
+                                            {item.label}
+                                        </Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </ScrollView>
+                    </View>
 
                     <ListeningCapsule />
 
@@ -328,11 +314,13 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 16,
     },
+    chipsScroll: {
+        flex: 1,
+    },
     chips: {
-        paddingHorizontal: spLayout.gutter,
-        paddingTop: 14,
-        paddingBottom: 16,
+        alignItems: 'center',
         gap: 8,
+        paddingRight: spLayout.gutter,
     },
     chip: {
         height: 32,
@@ -385,7 +373,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
-        backgroundColor: '#1f1f1f',
+        backgroundColor: '#2A2A2A',
         borderRadius: spLayout.cardRadius,
         overflow: 'hidden',
         paddingRight: 10,
