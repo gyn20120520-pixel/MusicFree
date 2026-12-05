@@ -125,7 +125,24 @@ runs:
           args+=("-PreactNativeArchitectures=${TARGET_ABI}")
         fi
 
-        gradle "${args[@]}"
+        # 失败时把关键错误行回显成 annotation：Actions 的完整日志在 blob 存储上，
+        # 手机端翻几百行很痛苦，直接提炼成 20 行错误摘要更好定位
+        set +e
+        gradle "${args[@]}" --stacktrace 2>&1 | tee /tmp/gradle-build.log
+        status=${PIPESTATUS[0]}
+        set -e
+
+        if [ "$status" -ne 0 ]; then
+          echo "::error::gradle ${task} 失败（exit ${status}）"
+          grep -aE "^FAILURE:|What went wrong|^> Task .* FAILED|^e: |^error:|error:|Caused by:|Execution failed for task|Could not (resolve|find|determine|create|download)|A problem occurred|No such file|not found" /tmp/gradle-build.log \
+            | grep -v "^Download" | head -25 | while IFS= read -r line; do
+              echo "::error::$(printf '%s' "$line" | cut -c1-900)"
+            done
+          echo "--- 最后 30 行 ---"
+          tail -n 30 /tmp/gradle-build.log
+        fi
+
+        exit "$status"
 
     - name: Show ccache statistics
       if: always()
