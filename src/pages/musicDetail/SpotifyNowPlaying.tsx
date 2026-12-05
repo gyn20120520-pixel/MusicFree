@@ -13,6 +13,7 @@ import { useState } from 'react';
 import {
     Image,
     Pressable,
+    StatusBar,
     StyleSheet,
     Text,
     useWindowDimensions,
@@ -37,6 +38,7 @@ import { showMusicItemOptionsPanel } from '@/widgets/overlays/MusicItemOptionsPa
 import { showPlayQueuePanel } from '@/widgets/overlays/PlayQueuePanel';
 import { showSharePosterPanel } from '@/widgets/overlays/SharePosterPanel';
 
+import { KeepScreenAwake } from './components/KeepScreenAwake';
 import { useNowPlayingSongTools } from './hooks/useNowPlayingSongTools';
 import { BackdropLayer } from './spotify/BackdropLayer';
 import { FullLyricModal } from './spotify/FullLyricModal';
@@ -83,6 +85,9 @@ export function SpotifyNowPlaying() {
 
     return (
         <View style={styles.root}>
+            {/* 深色沉浸页：状态栏恒浅色图标；看歌词时别让屏幕睡过去 */}
+            <StatusBar barStyle="light-content" />
+            <KeepScreenAwake />
             <BackdropLayer artwork={artwork} />
 
             <View
