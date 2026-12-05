@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Screen } from '@/components/layout/Screen';
 import { showToast } from '@/components/overlay';
+import { SpotifyBottomNav } from '@/components/spotify/BottomNav';
 import { sp, spType } from '@/components/spotify/tokens';
 import { SpotifyIcon, type SpotifyIconName } from '@/components/spotifyIcons';
 import {
@@ -152,10 +153,13 @@ export default function PremiumScreen() {
                 </View>
             </ScrollView>
 
-            {/* 正版用右下角白色圆形 X 关闭，没有顶部返回箭头 */}
+            {/* 正版 Premium 是 tab 页，底部同样有五栏导航 */}
+            <SpotifyBottomNav active="premium" />
+
+            {/* 正版用右下角白色圆形 X 关闭，没有顶部返回箭头；位置抬到底栏之上 */}
             <Pressable
                 onPress={() => navigation.goBack()}
-                style={[styles.close, { bottom: insets.bottom + 20 }]}
+                style={[styles.close, { bottom: insets.bottom + 74 }]}
                 accessibilityRole="button"
                 accessibilityLabel="关闭"
             >
