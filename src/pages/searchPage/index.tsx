@@ -8,6 +8,7 @@ import { Keyboard } from 'react-native';
 
 import { AppBar } from '@/components/layout/AppBar';
 import { Screen } from '@/components/layout/Screen';
+import { SpotifyBottomNav } from '@/components/spotify/BottomNav';
 import { Input } from '@/components/ui/Input';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useT } from '@/i18n';
@@ -84,7 +85,8 @@ export default function SearchPage() {
             ) : (
                 <SearchResultsPane query={submittedQuery} />
             )}
-            <MusicBar />
+            <MusicBar bottomInset={false} />
+            <SpotifyBottomNav active="search" />
         </Screen>
     );
 }

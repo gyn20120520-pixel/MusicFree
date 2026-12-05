@@ -37,6 +37,7 @@ import {
     playerPortraitNavRowFor,
 } from './lib/layout';
 import { type NowPlayingMode } from './lib/mode';
+import { SpotifyNowPlaying } from './SpotifyNowPlaying';
 
 const modeToIndex = (m: NowPlayingMode) => (m === 'cover' ? 0 : 1);
 
@@ -69,6 +70,7 @@ function navLeadingSpacer(width: number) {
  */
 export default function MusicDetailScreen() {
     const layoutClass = useLayoutClass();
+    const { height } = useWindowDimensions();
     // 每次进入按配置定初值（是「默认显示」不是「记住上次」）
     // 取快照而非订阅：设置页改动不该把正开着的页面顶回默认屏
     // 状态放在常驻的外层：横竖屏往返会重挂翻页版，用户临时切到的页不该被顶回默认
@@ -77,6 +79,11 @@ export default function MusicDetailScreen() {
     );
     if (layoutClass === 'tabletLandscape') {
         return <NowPlayingWide />;
+    }
+    // 手机竖屏（够高）走 Spotify 皮肤；矮窗 / 分屏 / 横屏仍走原来的翻页 / 分栏形态，
+    // 那两套是按可用高度精算过的，换成竖版布局会挤成一团
+    if (layoutClass === 'phone' && height >= 520) {
+        return <SpotifyNowPlaying />;
     }
     if (layoutClass === 'tabletPortrait') {
         return <NowPlayingPortraitTablet mode={mode} onModeChange={setMode} />;

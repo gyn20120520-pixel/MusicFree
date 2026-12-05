@@ -98,7 +98,8 @@ runs:
 
     - name: Install JS dependencies
       shell: bash
-      run: npm ci
+      # --allow-remote=all：npm 12 起默认拒绝拉取 lock 里的 remote tarball；旧版 npm 会忽略该参数
+      run: npm ci --no-audit --no-fund --allow-remote=all
 
     - name: Build Android APK
       shell: bash
@@ -156,11 +157,11 @@ runs:
           abi="${base#app-}"
           abi="${abi%-${BUILD_TYPE}.apk}"
           if [ "$abi" = "$base" ] || [ -z "$abi" ]; then
-            target="MusicFree-v${version}-${base}"
+            target="MusicFree-Spotify-v${version}-${base}"
           elif [ "$BUILD_TYPE" = "release" ]; then
-            target="MusicFree-v${version}-${abi}.apk"
+            target="MusicFree-Spotify-v${version}-${abi}.apk"
           else
-            target="MusicFree-v${version}-${abi}-debug.apk"
+            target="MusicFree-Spotify-v${version}-${abi}-debug.apk"
           fi
           cp "$apk" "${out_dir}/${target}"
         done

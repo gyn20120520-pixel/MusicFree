@@ -1,117 +1,74 @@
+/**
+ * 首页（Spotify 皮肤）
+ *
+ * 结构：顶部问候行 + 横向筛选胶囊 + 声音胶囊 + 两列紧凑歌单网格 + 迷你播放条 + 三栏底栏
+ *
+ * 与改造前的差别只在「怎么摆」：数据、导航、建歌单流程都还是原来那套
+ * （useLocalPlaylists / useStarredPlaylists / playlist.createLocalPlaylist / stash），
+ * 所以插件歌单点进去仍然是原来的详情页，功能没有分叉。
+ */
 import { DrawerActions, useNavigation } from '@react-navigation/native';
-import { FlashList } from '@shopify/flash-list';
-import { useCallback, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import {
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    useWindowDimensions,
+    View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppBar } from '@/components/layout/AppBar';
 import { Screen } from '@/components/layout/Screen';
 import { showToast } from '@/components/overlay';
-import { ContentUnavailable } from '@/components/ui/ContentUnavailable';
+import { SpotifyBottomNav } from '@/components/spotify/BottomNav';
+import { sp, spLayout, spType } from '@/components/spotify/tokens';
+import { SpotifyIcon } from '@/components/spotifyIcons';
+import { MediaCover } from '@/components/ui/MediaCover';
+import { Text as UIText } from '@/components/ui/Text';
 import {
     LOCAL_PLAYLIST_TITLE_MAX_LENGTH,
     playlist,
     useLocalPlaylists,
     useStarredPlaylists,
 } from '@/core/playlist';
-import { layout, space } from '@/design';
-import { isCompactHeight } from '@/hooks/useCompactHeight';
+import { space } from '@/design';
 import { useT } from '@/i18n';
 import { stash } from '@/infra/stash';
 import { mediaKey } from '@/utils/media';
-import { LocalPlaylistRow } from '@/widgets/LocalPlaylistRow';
-import { MediaRow } from '@/widgets/MediaRow';
+import { ListeningCapsule } from '@/widgets/ListeningCapsule';
 import { MusicBar } from '@/widgets/MusicBar';
 import { showTextPromptPanel } from '@/widgets/overlays/TextPromptPanel';
 
-import { HomeBottomInset } from './components/HomeBottomInset';
-import { HomeEntries } from './components/HomeEntries';
-import { PlaylistTabs, type PlaylistTab } from './components/PlaylistTabs';
-import { SearchEntry } from './components/SearchEntry';
+type Filter = 'all' | 'local' | 'starred';
 
-import type { LocalPlaylist, StarredPlaylist } from '@/core/playlist';
+interface Tile {
+    key: string;
+    title: string;
+    subtitle: string;
+    artwork?: string;
+    onPress: () => void;
+}
 
-/**
- * 歌单区的行数据：本地歌单与收藏歌单用不同的行渲染（后者是插件媒体、带来源 Tag 与更全的副标题），
- * 故按 tab 分派成判别联合，仍喂给同一个 FlashList
- */
-type PlaylistRowItem =
-    | {
-          kind: 'local';
-          key: string;
-          item: LocalPlaylist;
-          onPress: () => void;
-      }
-    | {
-          kind: 'starred';
-          key: string;
-          item: StarredPlaylist;
-          onPress: () => void;
-      };
+const FILTERS: readonly { key: Filter; label: string }[] = [
+    { key: 'all', label: '全部' },
+    { key: 'local', label: '歌单' },
+    { key: 'starred', label: '收藏' },
+];
 
-/**
- * 首页：AppBar（菜单 + 只读搜索入口）+ 单个 FlashList（入口网格 + 歌单 Tab 作 header、歌单行虚拟化）+ 底部 MusicBar
- * 首页是资料库页而非内容流：header 只有入口与 Tab，不订阅任何会变的数据，高度稳定
- * 宽屏下 header 与行都限宽 listContentMaxWidth 居中（同 MediaList），手机上不多包一层；
- * 矮窗（手机横屏）也不包——网格铺满 780dp 后四张入口卡由 2 × 2 收成一行，直接省下一整行
- * 抽屉在 app/navigation/HomeDrawer 外包（仅 Home 有抽屉）
- */
 export default function HomeScreen() {
     const t = useT();
     const navigation = useNavigation();
-    const [tab, setTab] = useState<PlaylistTab>('local');
+    const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
+    const [filter, setFilter] = useState<Filter>('all');
     const local = useLocalPlaylists();
     const starred = useStarredPlaylists();
-    const { width, height } = useWindowDimensions();
-    // 只在真的过宽时才包一层：手机上恒等于原来的结构。
-    // 矮窗（手机横屏）例外——那里宽度是唯一的余量，限宽换来的留白反而让入口网格多占一行
-    const constrain =
-        width > layout.listContentMaxWidth && !isCompactHeight(height);
 
-    // 不 memo：行只携带 core 对象与导航回调，文案由行组件各自经 useT 订阅、切语言自行重渲；
-    // 本页自身也订阅 useT，故 tab / 歌单 / 语言变化时重渲，就地映射即按需重算
-    const rows: PlaylistRowItem[] =
-        tab === 'local'
-            ? local.map(p => ({
-                  kind: 'local' as const,
-                  key: p.id,
-                  item: p,
-                  onPress: () =>
-                      navigation.navigate('PlaylistDetail', { id: p.id }),
-              }))
-            : starred.map(p => ({
-                  kind: 'starred' as const,
-                  key: mediaKey(p),
-                  item: p,
-                  // 收藏（远程）歌单 → 插件详情页：DTO 存 stash、只传 ticket（同搜索结果入口）
-                  onPress: () => {
-                      const ticket = stash(p);
-                      navigation.navigate('PluginPlaylistDetail', { ticket });
-                  },
-              }));
+    // 两列紧凑网格的卡片宽：内容宽减两列间距再对半
+    const gridWidth = width - spLayout.gutter * 2;
+    const cellWidth = Math.max(0, (gridWidth - 12) / 2);
 
-    const renderItem = useCallback(
-        ({ item }: { item: PlaylistRowItem }) => {
-            const row =
-                item.kind === 'starred' ? (
-                    <MediaRow
-                        type="playlist"
-                        item={item.item}
-                        onPress={item.onPress}
-                    />
-                ) : (
-                    <LocalPlaylistRow item={item.item} onPress={item.onPress} />
-                );
-            return constrain ? (
-                <View style={styles.constrained}>{row}</View>
-            ) : (
-                row
-            );
-        },
-        [constrain],
-    );
-
-    // 新建本地歌单：输入名 → createLocalPlaylist；成功切本地 tab 让新歌单（反应式出现）可见，失败留面板重试
-    // setTab 放创建成功分支内：即便提交中面板被取消/返回关掉，已成功的写入仍切过去；提交前取消则不切
     const createPlaylist = useCallback(() => {
         showTextPromptPanel<string>({
             title: t('home.playlists.createPlaylist'),
@@ -122,7 +79,7 @@ export default function HomeScreen() {
                     const id = await playlist.createLocalPlaylist({
                         title: name.trim(),
                     });
-                    setTab('local');
+                    setFilter('local');
                     return { ok: true, result: id };
                 } catch {
                     showToast(t('feedback.operationFailed'), { type: 'error' });
@@ -132,79 +89,331 @@ export default function HomeScreen() {
         });
     }, [t]);
 
-    // EntryCards 自己限宽居中（网格要按限宽后的实测宽算列数），Tab 行在这里包
-    const tabs = (
-        <PlaylistTabs tab={tab} onTab={setTab} onCreate={createPlaylist} />
-    );
+    const tiles = useMemo<Tile[]>(() => {
+        const localTiles: Tile[] =
+            filter === 'starred'
+                ? []
+                : local.map(p => ({
+                      key: `local:${p.id}`,
+                      title: p.title ?? '未命名歌单',
+                      subtitle: `${p.musicCount} 首`,
+                      artwork: p.artwork,
+                      onPress: () =>
+                          navigation.navigate('PlaylistDetail', { id: p.id }),
+                  }));
+        const starredTiles: Tile[] =
+            filter === 'local'
+                ? []
+                : starred.map(p => ({
+                      key: `starred:${mediaKey(p)}`,
+                      title: p.title ?? '未命名歌单',
+                      subtitle: '收藏歌单',
+                      artwork: p.artwork,
+                      onPress: () => {
+                          const ticket = stash(p);
+                          navigation.navigate('PluginPlaylistDetail', {
+                              ticket,
+                          });
+                      },
+                  }));
+        return [...localTiles, ...starredTiles];
+    }, [filter, local, navigation, starred]);
+
+    const showCreateTile = filter !== 'starred';
 
     return (
-        <Screen edges={[]}>
-            <AppBar
-                leading={{
-                    icon: 'menu',
-                    label: t('home.a11y.openDrawer'),
-                    onPress: () =>
-                        navigation.dispatch(DrawerActions.openDrawer()),
-                }}
-                center={
-                    <SearchEntry
-                        onPress={() => navigation.navigate('SearchPage')}
-                    />
-                }
-            />
-            <View style={styles.list}>
-                <FlashList
-                    data={rows}
-                    keyExtractor={row => row.key}
-                    // 两类行结构不同，分池回收避免切 tab 时复用到不匹配的行
-                    getItemType={row => row.kind}
-                    renderItem={renderItem}
+        <Screen edges={[]} background="background">
+            <View style={styles.root}>
+                <ScrollView
+                    style={styles.scroll}
+                    contentContainerStyle={[
+                        styles.content,
+                        { paddingTop: insets.top + 10 },
+                    ]}
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.content}
-                    ListHeaderComponent={
-                        <View style={styles.header}>
-                            <HomeEntries />
-                            {constrain ? (
-                                <View style={styles.constrained}>{tabs}</View>
-                            ) : (
-                                tabs
-                            )}
+                >
+                    {/* 顶部：头像 + 问候 + 历史 / 抽屉 */}
+                    <View style={styles.topRow}>
+                        <Pressable
+                            onPress={() =>
+                                navigation.dispatch(DrawerActions.openDrawer())
+                            }
+                            accessibilityRole="button"
+                            accessibilityLabel={t('home.a11y.openDrawer')}
+                            style={styles.avatar}
+                        >
+                            <Text style={styles.avatarText}>M</Text>
+                        </Pressable>
+                        <Text style={styles.greeting}>晚上好</Text>
+                        <View style={styles.topActions}>
+                            <Pressable
+                                onPress={() => navigation.navigate('History')}
+                                hitSlop={10}
+                                accessibilityRole="button"
+                                accessibilityLabel="播放历史"
+                            >
+                                <SpotifyIcon
+                                    name="clock"
+                                    size={22}
+                                    color={sp.text}
+                                />
+                            </Pressable>
                         </View>
-                    }
-                    ListEmptyComponent={
-                        <ContentUnavailable
-                            icon="list-music"
-                            title={t('home.playlists.empty')}
-                            style={styles.empty}
-                        />
-                    }
-                    ListFooterComponent={<HomeBottomInset />}
-                />
+                    </View>
+
+                    {/* 横向筛选胶囊 */}
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.chips}
+                    >
+                        {FILTERS.map(item => {
+                            const active = item.key === filter;
+                            return (
+                                <Pressable
+                                    key={item.key}
+                                    onPress={() => setFilter(item.key)}
+                                    style={[
+                                        styles.chip,
+                                        active && styles.chipActive,
+                                    ]}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected: active }}
+                                >
+                                    <Text
+                                        style={[
+                                            styles.chipText,
+                                            active && styles.chipTextActive,
+                                        ]}
+                                    >
+                                        {item.label}
+                                    </Text>
+                                </Pressable>
+                            );
+                        })}
+                    </ScrollView>
+
+                    <ListeningCapsule />
+
+                    <View style={styles.sectionHead}>
+                        <Text style={styles.sectionTitle}>你的音乐库</Text>
+                        <Text style={styles.sectionCount}>
+                            {tiles.length} 个
+                        </Text>
+                    </View>
+
+                    <View style={styles.grid}>
+                        {showCreateTile ? (
+                            <Pressable
+                                onPress={createPlaylist}
+                                style={[styles.tile, { width: cellWidth }]}
+                                accessibilityRole="button"
+                                accessibilityLabel={t(
+                                    'home.playlists.createPlaylist',
+                                )}
+                            >
+                                <View style={styles.createCover}>
+                                    <SpotifyIcon
+                                        name="plus"
+                                        size={22}
+                                        color={sp.textSecondary}
+                                    />
+                                </View>
+                                <View style={styles.tileText}>
+                                    <Text
+                                        style={styles.tileTitle}
+                                        numberOfLines={1}
+                                    >
+                                        新建歌单
+                                    </Text>
+                                    <Text
+                                        style={styles.tileSub}
+                                        numberOfLines={1}
+                                    >
+                                        从搜索或收藏添加
+                                    </Text>
+                                </View>
+                            </Pressable>
+                        ) : null}
+
+                        {tiles.map(tile => (
+                            <Pressable
+                                key={tile.key}
+                                onPress={tile.onPress}
+                                style={[styles.tile, { width: cellWidth }]}
+                                accessibilityRole="button"
+                                accessibilityLabel={tile.title}
+                            >
+                                <MediaCover
+                                    source={tile.artwork}
+                                    fallbackIcon="list-music"
+                                    size={spLayout.rowHeight}
+                                    radius={spLayout.cardRadius}
+                                />
+                                <View style={styles.tileText}>
+                                    <Text
+                                        style={styles.tileTitle}
+                                        numberOfLines={1}
+                                    >
+                                        {tile.title}
+                                    </Text>
+                                    <Text
+                                        style={styles.tileSub}
+                                        numberOfLines={1}
+                                    >
+                                        {tile.subtitle}
+                                    </Text>
+                                </View>
+                            </Pressable>
+                        ))}
+                    </View>
+
+                    {tiles.length === 0 && !showCreateTile ? (
+                        <View style={styles.empty}>
+                            <UIText color="textSecondary" size="sm">
+                                {t('home.playlists.empty')}
+                            </UIText>
+                        </View>
+                    ) : null}
+
+                    <View style={{ height: space['3xl'] }} />
+                </ScrollView>
+
+                <MusicBar bottomInset={false} />
+                <SpotifyBottomNav active="home" />
             </View>
-            <MusicBar />
         </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    list: {
+    root: {
+        flex: 1,
+        backgroundColor: sp.background,
+    },
+    scroll: {
         flex: 1,
     },
     content: {
-        paddingTop: space.md,
-        paddingBottom: space.xl,
+        paddingBottom: 8,
     },
-    header: {
-        gap: space.xl,
-        paddingBottom: space.sm,
+    topRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: spLayout.gutter,
+        gap: 12,
     },
-    /** 宽屏下把行 / Tab 收窄居中；手机上这一层压根不会挂 */
-    constrained: {
-        width: '100%',
-        maxWidth: layout.listContentMaxWidth,
-        alignSelf: 'center',
+    avatar: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        backgroundColor: '#535353',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    avatarText: {
+        color: sp.text,
+        fontSize: 14,
+        fontWeight: '700',
+    },
+    greeting: {
+        flex: 1,
+        color: sp.text,
+        fontSize: spType.title,
+        fontWeight: '800',
+        letterSpacing: -0.4,
+    },
+    topActions: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 16,
+    },
+    chips: {
+        paddingHorizontal: spLayout.gutter,
+        paddingTop: 14,
+        paddingBottom: 16,
+        gap: 8,
+    },
+    chip: {
+        height: 32,
+        paddingHorizontal: 14,
+        borderRadius: 16,
+        backgroundColor: '#2a2a2a',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    chipActive: {
+        backgroundColor: sp.green,
+    },
+    chipText: {
+        color: sp.text,
+        fontSize: 13,
+        fontWeight: '600',
+    },
+    chipTextActive: {
+        color: sp.onGreen,
+        fontWeight: '700',
+    },
+    sectionHead: {
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        paddingHorizontal: spLayout.gutter,
+        paddingTop: 24,
+        paddingBottom: 10,
+    },
+    sectionTitle: {
+        color: sp.text,
+        fontSize: spType.title,
+        fontWeight: '800',
+        letterSpacing: -0.4,
+    },
+    sectionCount: {
+        color: sp.textSecondary,
+        fontSize: spType.caption,
+        marginBottom: 3,
+    },
+    grid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        paddingHorizontal: spLayout.gutter,
+        columnGap: 12,
+        rowGap: 8,
+    },
+    tile: {
+        height: spLayout.rowHeight,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        backgroundColor: '#1f1f1f',
+        borderRadius: spLayout.cardRadius,
+        overflow: 'hidden',
+        paddingRight: 10,
+    },
+    createCover: {
+        width: spLayout.rowHeight,
+        height: spLayout.rowHeight,
+        backgroundColor: '#2a2a2a',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    tileText: {
+        flex: 1,
+        minWidth: 0,
+    },
+    tileTitle: {
+        color: sp.text,
+        fontSize: spType.cardTitle - 1,
+        fontWeight: '700',
+    },
+    tileSub: {
+        color: sp.textSecondary,
+        fontSize: spType.micro,
+        marginTop: 2,
     },
     empty: {
-        paddingVertical: space['3xl'],
+        paddingHorizontal: spLayout.gutter,
+        paddingVertical: space['2xl'],
+        alignItems: 'center',
     },
 });

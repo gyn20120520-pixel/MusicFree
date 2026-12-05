@@ -180,11 +180,16 @@ export const lightColors: Colors = {
     ...coverImmersive,
 };
 
+/**
+ * 深色底表 = Spotify 皮肤：页面 #121212 / 卡片 #181818 / 再抬一层 #282828，
+ * 主色换成标志绿 #1ED760（绿底压黑字）。
+ * 浅色底表保持原样——用户仍可在设置里切回浅色，皮肤只改"默认长什么样"。
+ */
 export const darkColors: Colors = {
-    background: palette.neutral950,
-    surface: palette.neutral850,
-    surfaceVariant: palette.neutral800,
-    overlaySurface: palette.neutral850,
+    background: '#121212',
+    surface: '#181818',
+    surfaceVariant: '#282828',
+    overlaySurface: '#181818',
     text: palette.neutral50,
     textSecondary: palette.neutral400,
     textDisabled: palette.neutral600,

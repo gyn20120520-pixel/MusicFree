@@ -25,7 +25,8 @@ jobs:
           node-version: 22
           cache: npm
 
-      - run: npm ci --no-audit --no-fund
+      # npm 12 默认拒绝 remote tarball；旧版 npm 只把这个参数当未知配置忽略
+      - run: npm ci --no-audit --no-fund --allow-remote=all
 
       - name: TypeScript
         run: npx tsc --noEmit

@@ -8,6 +8,7 @@ import { audioEffect } from '@/core/audioEffect';
 import { download, downloadFileNameOf } from '@/core/download';
 import { floatingLyric } from '@/core/floatingLyric';
 import { history } from '@/core/history';
+import { listeningStats } from '@/core/listeningStats';
 import { localMusic, migrateLegacyDownloads } from '@/core/localMusic';
 import { lyric } from '@/core/lyric';
 import { mediaLibrary } from '@/core/mediaLibrary';
@@ -72,6 +73,12 @@ export async function bootstrap(): Promise<void> {
         }
     });
     player.subscribePlaybackStarted(item => history.add(item));
+    // 本地听歌时长（仿 Spotify 声音胶囊）：订阅播放态 / 起播 / 进度；失败不影响播放
+    try {
+        listeningStats.setup(player);
+    } catch {
+        // 统计是装饰性数据，装配失败静默降级
+    }
 
     try {
         // 歌单启动迁移：读 legacy LocalSheet.* → 写干净 Playlist.*（setup 恒 resolve、独立于插件/播放器）

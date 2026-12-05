@@ -91,7 +91,7 @@ static def getVersion() {
 }
 
 def appVersion = getVersion()
-def appVersionCode = 400011
+def appVersionCode = 400012
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -107,7 +107,8 @@ android {
 
     namespace "fun.upup.musicfree"
     defaultConfig {
-        applicationId "fun.upup.musicfree"
+        // 与官方 MusicFree 共存：包名追加 .spotify 后缀（namespace 保持不变，避免动 Java 包路径）
+        applicationId "fun.upup.musicfree.spotify"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode

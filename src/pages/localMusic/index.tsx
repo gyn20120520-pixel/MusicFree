@@ -6,6 +6,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { AppBar } from '@/components/layout/AppBar';
 import { PaperPane } from '@/components/layout/PaperPane';
 import { Screen } from '@/components/layout/Screen';
+import { SpotifyBottomNav } from '@/components/spotify/BottomNav';
 import { useLocalMusicList, useScanStatus } from '@/core/localMusic';
 import { useBackAction } from '@/hooks/useBackAction';
 import { useT } from '@/i18n';
@@ -167,7 +168,8 @@ export default function LocalMusicScreen() {
                     </View>
                 </>
             )}
-            <MusicBar />
+            <MusicBar bottomInset={false} />
+            <SpotifyBottomNav active="library" />
         </Screen>
     );
 }
