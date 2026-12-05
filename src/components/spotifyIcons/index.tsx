@@ -45,7 +45,13 @@ export type SpotifyIconName =
     | 'list'
     | 'mic'
     | 'camera'
-    | 'spotify';
+    | 'spotify'
+    | 'volume-off'
+    | 'download'
+    | 'waveform'
+    | 'note'
+    | 'people'
+    | 'link';
 
 interface SpotifyIconProps {
     name: SpotifyIconName;
@@ -289,6 +295,59 @@ function renderIcon(name: SpotifyIconName, color: string, s: CommonPathProps) {
                 <G {...s}>
                     <Path d="M3.4 8.7a1.9 1.9 0 0 1 1.9-1.9h2l1.2-1.7h6.9l1.2 1.7h2a1.9 1.9 0 0 1 1.9 1.9v8.2a1.9 1.9 0 0 1-1.9 1.9H5.3a1.9 1.9 0 0 1-1.9-1.9Z" />
                     <Circle cx="12" cy="12.7" r="3.4" />
+                </G>
+            );
+        case 'volume-off':
+            // 喇叭 + 斜杠：Premium 页「无广告畅听音乐」
+            return (
+                <G {...s}>
+                    <Path d="M11.6 5.2 7.4 8.7H4.6v6.6h2.8l4.2 3.5Z" />
+                    <Path d="M14.9 9.9a3.1 3.1 0 0 1 0 4.2" />
+                    <Path d="M4 4 20 20" strokeWidth={1.9} />
+                </G>
+            );
+        case 'download':
+            // 圆圈 + 下箭头：Premium 页「下载以离线收听」
+            return (
+                <G {...s}>
+                    <Circle cx="12" cy="12" r="8.4" />
+                    <Path d="M12 7.2v7.4M8.9 11.6 12 14.8l3.1-3.2" />
+                </G>
+            );
+        case 'waveform':
+            // 五根竖线：Premium 页「极高音质」
+            return (
+                <Path
+                    d="M3.8 10.2v3.6M7.9 7.4v9.2M12 4.8v14.4M16.1 7.8v8.4M20.2 10.4v3.2"
+                    {...s}
+                    strokeWidth={1.9}
+                />
+            );
+        case 'note':
+            // 八分音符：Premium 页「歌单」行
+            return (
+                <G {...s}>
+                    <Path d="M9.4 17.2V6.6l8.2-1.8v10.4" />
+                    <Circle cx="7.2" cy="17.6" r="2.3" />
+                    <Circle cx="15.4" cy="15.6" r="2.3" />
+                </G>
+            );
+        case 'people':
+            // 两个人：Premium 页「共建歌单」行
+            return (
+                <G {...s}>
+                    <Circle cx="9.4" cy="8.6" r="3.3" />
+                    <Path d="M3.6 19.4c0-3.2 2.6-5.4 5.8-5.4s5.8 2.2 5.8 5.4" />
+                    <Path d="M15.8 6.1a3.1 3.1 0 0 1 0 5.9" />
+                    <Path d="M17.2 14.3c2 .6 3.4 2.4 3.4 5.1" />
+                </G>
+            );
+        case 'link':
+            // 交叠双环：Premium 页「共享合辑」行
+            return (
+                <G {...s}>
+                    <Circle cx="9.2" cy="12" r="4.6" />
+                    <Circle cx="15.6" cy="12" r="4.6" />
                 </G>
             );
         case 'spotify':

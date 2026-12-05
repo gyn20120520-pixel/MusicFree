@@ -9,6 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAtom } from 'jotai';
 import { useCallback, useEffect } from 'react';
 import {
+    Image,
     Keyboard,
     Pressable,
     ScrollView,
@@ -29,18 +30,36 @@ import { SearchResultsPane } from './components/SearchResultsPane';
 import { addSearchHistory } from './lib/history';
 import { draftQueryAtom, phaseAtom, submittedQueryAtom } from './store';
 
-const CATEGORIES: { name: string; color: string; angle: number }[] = [
-    { name: '音乐', color: '#E0335E', angle: 22 },
-    { name: '播客', color: '#0F6B5C', angle: -14 },
-    { name: '有声书', color: '#1B2A5B', angle: 16 },
-    { name: '现场活动', color: '#7B2FBF', angle: -20 },
-    { name: '为你打造', color: '#8B6BB1', angle: 12 },
+// 分类卡与发现卡的照片：真实封面（iTunes 抓取的专辑 / 播客 / 有声书封面），
+// 正版这几张卡就是「纯色底 + 斜置真实照片」，用色块代替一眼能看出是假的。
+const ART = {
+    music: require('../../assets/spotify/cover00.jpg'),
+    podcast: require('../../assets/spotify/podcast01.jpg'),
+    book: require('../../assets/spotify/book01.jpg'),
+    live: require('../../assets/spotify/live01.jpg'),
+    made: require('../../assets/spotify/portrait02.jpg'),
+    reco: require('../../assets/spotify/portrait01.jpg'),
+    clean: require('../../assets/spotify/portrait02.jpg'),
+    sad: require('../../assets/spotify/cover06.jpg'),
+} as const;
+
+const CATEGORIES: {
+    name: string;
+    color: string;
+    angle: number;
+    art: number;
+}[] = [
+    { name: '音乐', color: '#E0335E', angle: 22, art: ART.music },
+    { name: '播客', color: '#0F6B5C', angle: -14, art: ART.podcast },
+    { name: '有声书', color: '#1B2A5B', angle: 16, art: ART.book },
+    { name: '现场活动', color: '#7B2FBF', angle: -20, art: ART.live },
+    { name: '为你打造', color: '#8B6BB1', angle: 12, art: ART.made },
 ];
 
-const DISCOVER: { title: string; colors: [string, string] }[] = [
-    { title: '为你推荐', colors: ['#7A2E2E', '#2A1010'] },
-    { title: '#clean girl', colors: ['#2E5A6B', '#101E2A'] },
-    { title: '#sad', colors: ['#4A4A4A', '#141414'] },
+const DISCOVER: { title: string; colors: [string, string]; art: number }[] = [
+    { title: '为你推荐', colors: ['#7A2E2E', '#20100F'], art: ART.reco },
+    { title: '#clean girl', colors: ['#2E5A6B', '#101E2A'], art: ART.clean },
+    { title: '#sad', colors: ['#4A4A4A', '#141414'], art: ART.sad },
 ];
 
 /** 搜索页 */
@@ -140,7 +159,9 @@ export default function SearchPage() {
                                 onPress={() => submit(cat.name)}
                             >
                                 <Text style={styles.catName}>{cat.name}</Text>
-                                <View
+                                {/* 斜置的真实照片：右下半出界，靠卡片 overflow 裁切 */}
+                                <Image
+                                    source={cat.art}
                                     style={[
                                         styles.catArt,
                                         {
@@ -166,10 +187,15 @@ export default function SearchPage() {
                                 onPress={() => submit(item.title)}
                                 style={styles.discoverCard}
                             >
+                                <Image
+                                    source={item.art}
+                                    style={styles.discoverFill}
+                                    resizeMode="cover"
+                                />
                                 <LinearGradient
-                                    colors={item.colors}
-                                    start={{ x: 0, y: 0 }}
-                                    end={{ x: 1, y: 1 }}
+                                    colors={['transparent', 'rgba(0,0,0,0.72)']}
+                                    start={{ x: 0.5, y: 0.45 }}
+                                    end={{ x: 0.5, y: 1 }}
                                     style={styles.discoverFill}
                                 />
                                 <Text style={styles.discoverText}>
@@ -266,14 +292,12 @@ const styles = StyleSheet.create({
     },
     catArt: {
         position: 'absolute',
-        right: -14,
-        bottom: -18,
-        width: 62,
-        height: 62,
-        borderRadius: 4,
-        backgroundColor: 'rgba(0,0,0,0.30)',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.12)',
+        right: -16,
+        bottom: -20,
+        width: 96,
+        height: 96,
+        borderRadius: 3,
+        backgroundColor: 'rgba(0,0,0,0.18)',
     },
     sectionTitle: {
         color: '#FFFFFF',

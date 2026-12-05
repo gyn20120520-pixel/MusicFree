@@ -66,15 +66,44 @@ const TABS: readonly TabDef[] = [
     },
 ];
 
-export function SpotifyBottomNav({ active }: { active: SpotifyTab }) {
+export function SpotifyBottomNav({
+    active,
+    onClose,
+}: {
+    active: SpotifyTab;
+    /** Premium 是模态页：正版此时把第 5 栏换成白色圆形关闭键，而不是再加一个浮层按钮 */
+    onClose?: () => void;
+}) {
     const navigation = useNavigation();
     const insets = useSafeAreaInsets();
+    const closeMode = active === 'premium' && !!onClose;
 
     return (
         <View
             style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 6) }]}
         >
             {TABS.map(tab => {
+                if (closeMode && tab.key === 'create') {
+                    return (
+                        <Pressable
+                            key="close"
+                            style={styles.item}
+                            onPress={onClose}
+                            accessibilityRole="button"
+                            accessibilityLabel="关闭"
+                            hitSlop={{ top: 6, bottom: 6 }}
+                        >
+                            <View style={styles.closeCircle}>
+                                <SpotifyIcon
+                                    name="close"
+                                    size={24}
+                                    color="#000000"
+                                    strokeWidth={1.9}
+                                />
+                            </View>
+                        </Pressable>
+                    );
+                }
                 const selected = tab.key === active;
                 const tint = selected ? sp.text : '#B3B3B3';
                 return (
@@ -135,5 +164,15 @@ const styles = StyleSheet.create({
     },
     labelOn: {
         fontWeight: '700',
+    },
+    /** Premium 页的关闭键：纯白圆 + 黑色叉，直径略高于图标行 */
+    closeCircle: {
+        width: 50,
+        height: 50,
+        borderRadius: 25,
+        marginTop: -6,
+        backgroundColor: '#FFFFFF',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
 });
